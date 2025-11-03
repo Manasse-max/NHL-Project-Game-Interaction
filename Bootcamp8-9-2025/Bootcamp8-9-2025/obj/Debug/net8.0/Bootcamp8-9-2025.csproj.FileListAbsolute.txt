@@ -1,0 +1,14 @@
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\bin\Debug\net8.0\Bootcamp8-9-2025.exe
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\bin\Debug\net8.0\Bootcamp8-9-2025.deps.json
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\bin\Debug\net8.0\Bootcamp8-9-2025.runtimeconfig.json
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\bin\Debug\net8.0\Bootcamp8-9-2025.dll
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\bin\Debug\net8.0\Bootcamp8-9-2025.pdb
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.AssemblyInfoInputs.cache
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.AssemblyInfo.cs
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.csproj.CoreCompileInputs.cache
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.dll
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\refint\Bootcamp8-9-2025.dll
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.pdb
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\Bootcamp8-9-2025.genruntimeconfig.cache
+C:\Users\manas\Desktop\NHL\1Project\Bootcamp8-9-2025\Bootcamp8-9-2025\obj\Debug\net8.0\ref\Bootcamp8-9-2025.dll

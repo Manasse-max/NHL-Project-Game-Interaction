@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Woord ↔ Betekenis Memory – Educatief (fullscreen)</title>
+<style>
+  :root{
+    --bg1:#0b1430; --bg2:#0d1b3a;
+    --panel:rgba(255,255,255,.05);
+    --border:rgba(255,255,255,.10);
+    --text:#ecf2ff; --muted:#a8b3cf;
+    --primary-start:#93c5fd; --primary-end:#60a5fa;
+    --ok:#34d399; --bad:#f87171;
+    --card-front:#10192e; --card-back:#12335a;
+    --decor-opacity:.08;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial; color:var(--text);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #1a2244 0%, transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, #14234a 0%, transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg2));
+  }
+  /* Fullscreen + centreren */
+  .screen{display:none; min-height:100vh; padding:32px}
+  .screen.active{display:flex; align-items:center; justify-content:center}
+  .container{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  .panel{
+    position:relative; flex:0 1 auto; width:100%; max-width:1100px; min-height:72vh;
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:18px; padding:24px; backdrop-filter: blur(6px);
+    overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  }
+
+  .header,.spaced{display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; max-width:980px}
+  .header{margin-bottom:14px}
+  h1,h2,h3{margin:0}
+  p,label,small,span,li{color:var(--muted)}
+
+  .toolbar{display:flex; gap:12px; flex-wrap:wrap; margin:10px 0 0; justify-content:center}
+  .row{display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; justify-content:center}
+  .muted{opacity:.85}
+
+  button{
+    background:#0c1730; color:var(--text); border:1px solid var(--border);
+    padding:10px 14px; border-radius:12px; cursor:pointer; transition:transform .06s ease;
+  }
+  button:hover{transform:translateY(-1px)}
+  button.primary{background:linear-gradient(180deg,var(--primary-start),var(--primary-end)); color:#0a1a2b; font-weight:700; border:none;}
+  button.ghost{background:transparent; border:1px dashed var(--border)}
+  input,select,textarea{
+    width:100%; padding:10px; border-radius:12px; border:1px solid var(--border);
+    background:#0b1224; color:var(--text)
+  }
+
+  /* Educatief icoondecor */
+  .edu-decor{
+    position:absolute; right:-24px; top:-16px; width:320px; height:220px; opacity:.18; pointer-events:none;
+    filter:drop-shadow(0 2px 0 rgba(0,0,0,.15));
+    transform: rotate(-6deg);
+  }
+  .edu-decor svg{width:100%; height:100%}
+
+  /* Bord: JS zet exacte maat, altijd 4×4 nu */
+  .grid{display:grid; gap:16px; margin-top:16px; justify-content:center; align-content:center}
+  .grid.cols-4{grid-template-columns:repeat(4,1fr)}
+
+  /* Kaarten */
+  .card{width:var(--cardSize,160px); height:var(--cardSize,160px); border-radius:14px; position:relative; perspective:900px; cursor:pointer}
+  .inner{position:absolute;inset:0;transition:transform .35s;transform-style:preserve-3d}
+  .card.revealed .inner{transform:rotateY(180deg)}
+  .face{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; border-radius:14px; border:1px solid var(--border); backface-visibility:hidden; padding:10px}
+
+  .front{
+    background:linear-gradient(180deg,#0e1a33,#0a1224);
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(255,255,255,.10) 2px, transparent 2px),
+      radial-gradient(circle at 60% 70%, rgba(255,255,255,.07) 2px, transparent 2px);
+    background-size:60px 60px, 60px 60px;
+  }
+  .back{
+    background:
+      linear-gradient(180deg,var(--card-back),#0f2a3f),
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,var(--decor-opacity)) 2px, transparent 2px) 0 0 / 60px 60px,
+      radial-gradient(circle at 70% 60%, rgba(255,255,255,var(--decor-opacity)) 2px, transparent 2px) 10px 20px / 60px 60px;
+    color:#ccf3ff; transform:rotateY(180deg); font-weight:700; text-align:center
+  }
+
+  /* Stats */
+  .stats{display:flex;gap:12px;align-items:center;justify-content:center;margin:2px 0 10px}
+  .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border); color:var(--text); font-size:12px}
+
+  /* Lijst */
+  .list{max-height:40vh;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:8px; width:100%; max-width:800px; text-align:left}
+  .list-item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:1px dashed var(--border)}
+  .list-item:last-child{border-bottom:none}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+
+  @media (max-width:980px){ .card{--cardSize:130px} }
+  @media (max-width:720px){ .card{--cardSize:100px} }
+  @media (max-width:520px){ .card{--cardSize:84px} }
+</style>
+</head>
+<body>
+<!-- START -->
+<section id="start" class="screen active">
+  <div class="container">
+    <div class="panel">
+      <div class="header">
+        <div>
+          <h1>Woord ↔ Betekenis Memory</h1>
+          <p>Kies een modus. Thema: <b>Educatief</b> (standaard).</p>
+        </div>
+      </div>
+
+      <div class="edu-decor" aria-hidden="true">
+        <svg viewBox="0 0 300 220" fill="none">
+          <g opacity="0.95">
+            <rect x="10" y="40" width="90" height="60" rx="8" fill="#9bbcff"/>
+            <path d="M55 40v60" stroke="#27477a" stroke-width="4"/>
+            <rect x="120" y="30" width="110" height="18" rx="9" fill="#ffd28f"/>
+            <polygon points="230,39 245,34 245,44" fill="#f3a76b"/>
+            <polygon points="140,110 200,90 260,110 200,130" fill="#8fb0ff"/>
+            <rect x="197" y="130" width="6" height="16" rx="3" fill="#8fb0ff"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnDocent" class="primary">Docent</button>
+        <button id="btnStudent">Student</button>
+        <button id="btnHandmatig" class="ghost">Handmatig woorden toevoegen</button>
+      </div>
+      <small class="muted">Demo docentcode: <code>LEREN2025</code> • Volledig scherm actief.</small>
+    </div>
+  </div>
+</section>
+
+<!-- DOCENT -->
+<section id="docent" class="screen">
+  <div class="container">
+    <div class="panel">
+      <div id="docentLogin" style="width:100%;max-width:820px">
+        <div class="spaced">
+          <h2>Docent – Inloggen</h2>
+          <button class="ghost" onclick="go('start')">Terug</button>
+        </div>
+        <div class="row">
+          <div style="flex:1 1 260px">
+            <label>Docentcode</label>
+            <input id="docentCode" placeholder="Voer docentcode in (bv. LEREN2025)"/>
+          </div>
+          <div class="row">
+            <button id="btnDocentLogin" class="primary">Inloggen</button>
+          </div>
+        </div>
+        <p id="docentMsg" class="bad"></p>
+      </div>
+
+      <div id="docentBeheer" class="hidden" style="width:100%;max-width:820px">
+        <div class="spaced">
+          <h2>Woordenbeheer</h2>
+          <button class="ghost" onclick="logoutDocent()">Uitloggen</button>
+        </div>
+        <div class="row">
+          <div style="flex:1 1 200px">
+            <label>Niveau</label>
+            <select id="niv">
+              <option>A1</option><option>A2</option><option selected>B1</option><option>B2</option>
+            </select>
+          </div>
+          <div style="flex:1 1 320px">
+            <label>Woord</label>
+            <input id="w" placeholder="bijv. invloedrijk">
+          </div>
+          <div style="flex:1 1 320px">
+            <label>Betekenis</label>
+            <input id="b" placeholder="bijv. belangrijke rol spelend">
+          </div>
+          <div class="row">
+            <button id="btnAddPair" class="primary">Paar toevoegen</button>
+          </div>
+        </div>
+        <h3>Huidige woorden in database</h3>
+        <div id="dbList" class="list"></div>
+        <small class="muted">Alle niveaus spelen 4×4 (8 paren).</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDENT -->
+<section id="student" class="screen">
+  <div class="container">
+    <div class="panel">
+      <div class="spaced" style="max-width:820px">
+        <h2>Student – Kies niveau of Random</h2>
+        <button class="ghost" onclick="go('start')">Terug</button>
+      </div>
+      <div class="toolbar">
+        <button class="primary" onclick="startFromDB('A1')">Niveau A1 (4×4)</button>
+        <button class="primary" onclick="startFromDB('A2')">Niveau A2 (4×4)</button>
+        <button class="primary" onclick="startFromDB('B1')">Niveau B1 (4×4)</button>
+        <button class="primary" onclick="startFromDB('B2')">Niveau B2 (4×4)</button>
+        <button onclick="startFromDB('RANDOM')">Random (4×4)</button>
+      </div>
+      <small class="muted">Let op: elk niveau gebruikt 8 paren in een 4×4 raster.</small>
+    </div>
+  </div>
+</section>
+
+<!-- HANDMATIG -->
+<section id="handmatig" class="screen">
+  <div class="container">
+    <div class="panel">
+      <div class="spaced" style="max-width:820px">
+        <h2>Handmatig woorden invoeren (student)</h2>
+        <button class="ghost" onclick="go('start')">Terug</button>
+      </div>
+      <div class="row" style="width:100%;max-width:820px">
+        <div style="flex:1 1 320px"><label>Woord</label><input id="hw" placeholder="bv. verduidelijken"></div>
+        <div style="flex:1 1 320px"><label>Betekenis</label><input id="hb" placeholder="bv. iets helder maken"></div>
+        <div class="row">
+          <button class="primary" onclick="manualAdd()">Toevoegen</button>
+          <button class="ghost" onclick="manualClear()">Alles wissen</button>
+        </div>
+      </div>
+      <h3>Tijdelijke set</h3>
+      <div id="manualList" class="list"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" onclick="startFromManual()">Voltooid – Start spel (4×4)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div class="container">
+    <div class="panel" id="gamePanel">
+      <div class="spaced" style="max-width:980px">
+        <div class="stats">
+          <span class="pill">Tijd: <span id="time">0s</span></span>
+          <span class="pill">Pogingen: <span id="moves">0</span></span>
+          <span class="pill">Paren: <span id="pairs">0</span>/<span id="pairsTotal">0</span></span>
+        </div>
+        <button onclick="resetToMenu()" class="ghost">Menu</button>
+      </div>
+      <div id="board" class="grid cols-4"></div>
+      <small id="gridNote" class="muted">Raster: 4×4 (8 paren).</small>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen">
+  <div class="container">
+    <div class="panel">
+      <h2>Resultaten</h2>
+      <p><b>Tijd:</b> <span id="rTime"></span> • <b>Pogingen:</b> <span id="rMoves"></span> • <b>Accuracy:</b> <span id="rAcc"></span></p>
+      <div class="toolbar">
+        <button class="primary" onclick="replay()">Opnieuw spelen</button>
+        <button class="ghost" onclick="go('start')">Terug naar start</button>
+      </div>
+      <h3>Fouten (laatst gemaakte paren)</h3>
+      <div id="rMist" class="list"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ================== "Database" (localStorage) ================== */
+const DOCENT_CODE = "LEREN2025";
+const DB_KEY = "nl_memory_db_v1";
+function loadDB(){
+  const raw = localStorage.getItem(DB_KEY);
+  if(raw){ try{return JSON.parse(raw)}catch{} }
+  const seed = {
+    A1:[
+      {w:"fiets",d:"voertuig met twee wielen"},
+      {w:"huis",d:"plek waar je woont"},
+      {w:"eten",d:"voedsel nuttigen"},
+      {w:"leren",d:"kennis opdoen"},
+      {w:"warm",d:"met hogere temperatuur"},
+      {w:"koud",d:"met lage temperatuur"},
+      {w:"school",d:"plek waar je les krijgt"},
+      {w:"boek",d:"bundel met geschreven tekst"}
+    ],
+    A2:[
+      {w:"vergelijken",d:"overeenkomsten en verschillen zoeken"},
+      {w:"verklaren",d:"uitleggen waarom iets zo is"},
+      {w:"beïnvloeden",d:"invloed uitoefenen op"},
+      {w:"motiveren",d:"iemand aansporen tot iets"},
+      {w:"samenvatten",d:"de kern kort opschrijven"},
+      {w:"toelichten",d:"extra uitleg geven"},
+      {w:"ordenen",d:"in logische volgorde zetten"},
+      {w:"verkorten",d:"iets korter maken"}
+    ],
+    B1:[
+      {w:"invloedrijk",d:"belangrijke rol spelend"},
+      {w:"inzichtelijk",d:"gemakkelijk te begrijpen"},
+      {w:"aanname",d:"veronderstelling zonder bewijs"},
+      {w:"onderbouwen",d:"argumenten geven voor"},
+      {w:"feitelijk",d:"gebaseerd op feiten"},
+      {w:"objectief",d:"zonder mening"},
+      {w:"onderwerp",d:"waar iets over gaat"},
+      {w:"tegenstelling",d:"iets wat tegengesteld is"}
+    ],
+    B2:[
+      {w:"consistent",d:"steeds op dezelfde manier"},
+      {w:"controversieel",d:"tot discussie leidend"},
+      {w:"nuanceren",d:"meer bijzonderheden toevoegen"},
+      {w:"impliciet",d:"niet direct uitgesproken"},
+      {w:"hypothese",d:"veronderstelling die getest wordt"},
+      {w:"argumentatie",d:"redenvoering"},
+      {w:"context",d:"verband waarin iets gebeurt"},
+      {w:"afleiden",d:"conclusie trekken uit informatie"}
+    ]
+  };
+  localStorage.setItem(DB_KEY, JSON.stringify(seed));
+  return seed;
+}
+function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let DB = loadDB();
+
+/* ================== Router ================== */
+const screens = ["start","docent","student","handmatig","game","result"];
+function go(id){ screens.forEach(s=>document.getElementById(s).classList.toggle("active", s===id)); }
+
+/* ================== Startknoppen ================== */
+document.getElementById("btnDocent").onclick = ()=>go("docent");
+document.getElementById("btnStudent").onclick = ()=>go("student");
+document.getElementById("btnHandmatig").onclick = ()=>go("handmatig");
+
+/* ================== Docent flow ================== */
+document.getElementById("btnDocentLogin").onclick = ()=>{
+  const ok = document.getElementById("docentCode").value.trim()===DOCENT_CODE;
+  document.getElementById("docentMsg").textContent = ok ? "" : "Onjuiste code.";
+  document.getElementById("docentBeheer").classList.toggle("hidden", !ok);
+  document.getElementById("docentLogin").classList.toggle("hidden", ok);
+  if(ok) renderDBList();
+};
+function logoutDocent(){
+  document.getElementById("docentLogin").classList.remove("hidden");
+  document.getElementById("docentBeheer").classList.add("hidden");
+  document.getElementById("docentCode").value = "";
+}
+document.getElementById("btnAddPair").onclick = ()=>{
+  const level = document.getElementById("niv").value;
+  const w = document.getElementById("w").value.trim();
+  const d = document.getElementById("b").value.trim();
+  if(!w || !d) return alert("Vul woord en betekenis in.");
+  if(!DB[level]) DB[level] = [];
+  DB[level].push({w,d});
+  saveDB(DB);
+  document.getElementById("w").value = ""; document.getElementById("b").value = "";
+  renderDBList();
+};
+function renderDBList(){
+  const el = document.getElementById("dbList"); el.innerHTML = "";
+  Object.keys(DB).sort().forEach(level=>{
+    const header = document.createElement("div"); header.innerHTML = `<b style="color:#fff">${level}</b>`;
+    el.appendChild(header);
+    (DB[level]||[]).forEach((p,idx)=>{
+      const row = document.createElement("div");
+      row.className="list-item";
+      row.innerHTML = `<span>${p.w} <span class="muted">↔</span> ${p.d}</span>
+        <button class="ghost" data-level="${level}" data-idx="${idx}">Verwijderen</button>`;
+      el.appendChild(row);
+    });
+  });
+  el.querySelectorAll("button[data-level]").forEach(btn=>{
+    btn.onclick = (e)=>{
+      const L = e.currentTarget.dataset.level, I = +e.currentTarget.dataset.idx;
+      DB[L].splice(I,1); saveDB(DB); renderDBList();
+    };
+  });
+}
+
+/* ================== Student flow ================== */
+function startFromDB(level){
+  const pool = (level==="RANDOM") ? Object.values(DB).flat() : (DB[level]||[]);
+  if(pool.length < 8) return alert(`Te weinig woorden in ${level}. Nodig: 8 paren.`);
+  const chosen = shuffle(pool).slice(0,8);
+  const theDeck = buildDeckFromPairs(chosen);
+  startGame(theDeck, 4);
+}
+
+/* ================== Handmatig (student) ================== */
+const manual = [];
+function manualAdd(){
+  const w = document.getElementById("hw").value.trim();
+  const d = document.getElementById("hb").value.trim();
+  if(!w || !d) return;
+  manual.push({w,d});
+  document.getElementById("hw").value=""; document.getElementById("hb").value="";
+  renderManual();
+}
+function manualClear(){ manual.length=0; renderManual(); }
+function renderManual(){
+  const el = document.getElementById("manualList"); el.innerHTML="";
+  manual.forEach((p,i)=>{
+    const row = document.createElement("div"); row.className="list-item";
+    row.innerHTML = `<span>${p.w} <span class="muted">↔</span> ${p.d}</span>
+      <button class="ghost" onclick="manual.splice(${i},1);renderManual()">Verwijderen</button>`;
+    el.appendChild(row);
+  });
+}
+function startFromManual(){
+  const need = 8; // 4×4
+  if(manual.length<need) return alert(`Voeg minimaal ${need} paren toe voor 4×4.`);
+  const chosen = manual.slice(0,need);
+  const theDeck = buildDeckFromPairs(chosen);
+  startGame(theDeck, 4);
+}
+
+/* ================== Game mechanics + autosize ================== */
+let timerId=null, time=0, moves=0, found=0, totalPairs=0, lastMistakes=[];
+let deck=[], lock=false, opened=[], sourceForReplay=null;
+let lastCols=4, lastRows=4;
+
+function buildDeckFromPairs(pairs){
+  const cards = [];
+  pairs.forEach((p,i)=>{
+    const id = "P"+i;
+    cards.push({id, type:"woord", text:p.w});
+    cards.push({id, type:"betekenis", text:p.d});
+  });
+  return shuffle(cards);
+}
+
+function startGame(cards, cols){
+  const rows = 4; // altijd 4×4
+  deck = cards; lastCols = cols; lastRows = rows;
+  time=0; moves=0; found=0; opened=[]; lastMistakes=[];
+  totalPairs = Math.floor(cards.length/2);
+  document.getElementById("pairsTotal").textContent = totalPairs;
+  document.getElementById("pairs").textContent = "0";
+  document.getElementById("moves").textContent = "0";
+  document.getElementById("time").textContent = "0s";
+  sourceForReplay = cards.slice();
+
+  const board = document.getElementById("board");
+  board.classList.toggle("cols-4", true);
+  board.innerHTML="";
+  cards.forEach((c, idx)=>{
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = c.id; card.dataset.idx = idx; card.dataset.type = c.type;
+    card.innerHTML = `<div class="inner">
+        <div class="face front"></div>
+        <div class="face back">${escapeHtml(c.text)}</div>
+      </div>`;
+    card.onclick = ()=>onFlip(card);
+    board.appendChild(card);
+  });
+
+  document.getElementById("gridNote").textContent = "Raster: 4×4 (8 paren).";
+  go("game");
+  startTimer();
+  layoutBoard(cols, rows); // schaal zodat alles in 1 scherm past en gecentreerd blijft
+}
+
+function onFlip(card){
+  if(lock) return;
+  if(card.classList.contains("revealed")) return;
+  card.classList.add("revealed");
+  opened.push(card);
+  if(opened.length===2){
+    lock=true; moves++; document.getElementById("moves").textContent=moves;
+    const a=opened[0], b=opened[1];
+    const match = a.dataset.id === b.dataset.id;
+    setTimeout(()=>{
+      if(match){
+        found++; document.getElementById("pairs").textContent = found;
+      }else{
+        a.classList.remove("revealed"); b.classList.remove("revealed");
+        const at = deck[a.dataset.idx].text, bt = deck[b.dataset.idx].text;
+        lastMistakes.unshift(`${at} ↔ ${bt}`); lastMistakes = lastMistakes.slice(0,6);
+      }
+      opened=[]; lock=false;
+      if(found===totalPairs) endGame();
+    }, 560);
+  }
+}
+
+function startTimer(){ if(timerId) clearInterval(timerId); timerId = setInterval(()=>{ time++; document.getElementById("time").textContent=`${time}s`; },1000); }
+function endGame(){
+  clearInterval(timerId); timerId=null;
+  document.getElementById("rTime").textContent = `${time}s`;
+  document.getElementById("rMoves").textContent = moves;
+  const acc = Math.round((totalPairs/(moves||1))*100);
+  document.getElementById("rAcc").textContent = `${acc}%`;
+  const list = document.getElementById("rMist"); list.innerHTML="";
+  if(lastMistakes.length===0){ list.innerHTML = `<div class="list-item"><span class="ok">Geen recente fouten 🎉</span></div>`; }
+  else lastMistakes.forEach(m=>{ const row=document.createElement("div"); row.className="list-item"; row.innerHTML=`<span>${escapeHtml(m)}</span>`; list.appendChild(row);});
+  go("result");
+}
+function replay(){ startGame(shuffle(sourceForReplay.slice()), lastCols); }
+function resetToMenu(){ clearInterval(timerId); go("start"); }
+
+/* ===== AUTOSIZE: past altijd zonder scroll, blijft gecentreerd ===== */
+function layoutBoard(cols, rows){
+  const gap = 16;
+  const board = document.getElementById("board");
+  const panel = document.getElementById("gamePanel");
+
+  const panelRect = panel.getBoundingClientRect();
+  const statsH = panel.querySelector(".spaced").getBoundingClientRect().height;
+  const paddings = 24*2;
+  const availableH = panelRect.height - statsH - paddings - 32; // extra marge
+  const availableW = panelRect.width - 24*2;
+
+  const sizeByWidth  = Math.floor((availableW  - gap * (cols - 1)) / cols);
+  const sizeByHeight = Math.floor((availableH - gap * (rows - 1)) / rows);
+  const tile = Math.max(80, Math.min(sizeByWidth, sizeByHeight)); // royaal, maar veilig
+
+  board.style.gridTemplateColumns = `repeat(${cols}, ${tile}px)`;
+  board.style.setProperty("--cardSize", tile + "px");
+}
+window.addEventListener("resize", ()=> layoutBoard(lastCols, lastRows));
+
+/* ================== Utils ================== */
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "Bootcamp8-9-2025/1.0.0": {
+        "runtime": {
+          "Bootcamp8-9-2025.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Bootcamp8-9-2025/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
